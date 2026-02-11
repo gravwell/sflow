@@ -1,0 +1,67 @@
+# This workflow is designed to setup a golang workspace and execute the unit tests
+
+name: golang-testing
+permissions:
+  contents: read
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Executing on  ${{ runner.os }} due to ${{ github.event_name }}"
+      - run: echo "Branch is ${{ github.ref }} executing on  ${{ runner.os }} due to ${{ github.event_name }}"
+
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: 'go.mod'
+          cache: false
+
+      - name: Go Tidy
+        run: go mod tidy && git diff --exit-code
+
+      - name: Go Mod
+        run: go mod download
+
+      - name: Go Mod Verify
+        run: go mod verify
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Install staticcheck
+        run: go install honnef.co/go/tools/cmd/staticcheck@latest
+
+      - name: Run govulncheck
+        run: |
+          govulncheck -test ./...
+
+      - name: Vet
+        run: |
+          go vet ./...
+
+      - name: Test
+        run: |
+          go test -v ./...
+
+      - name: StaticCheck
+        run: |
+          staticcheck ./...
+
+      - name: Build
+        run: |
+          go build -o /dev/null .
+          go build -o /dev/null ./internal/cmd/testgen
+
+      - name: Final status
+        run: echo "Status is ${{ job.status }} 🚀"
