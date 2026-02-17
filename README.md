@@ -62,7 +62,7 @@ All sample containers (FlowSample, CounterSample, FlowSampleExpanded, CounterSam
 | Format | Structure                      | Status |
 | ------ | ------------------------------ | ------ |
 | 1      | sampled_header                 | ✅✅   |
-| 2      | sampled_ethernet               | ✅✅   |
+| 2      | sampled_ethernet               | ✅     |
 | 3      | sampled_ipv4                   | ✅     |
 | 4      | sampled_ipv6                   | ✅     |
 | 1001   | extended_switch                | ✅✅   |
@@ -106,7 +106,7 @@ All sample containers (FlowSample, CounterSample, FlowSampleExpanded, CounterSam
 | 1039   | extended_transit               | ❌     |
 | 1040   | extended_queue                 | ❌     |
 | 1041   | extended_hw_trap               | ❌     |
-| 1042   | extended_linux_drop_reason     | ❌     |
+| 1042   | extended_linux_drop_reason     | ✅✅   |
 | 1043   | extended_timestamp             | ❌     |
 | 2000   | transaction                    | ❌     |
 | 2001   | extended_nfs_storage_txn       | ❌     |
