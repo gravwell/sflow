@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# sflowtool-ref.sh - Generate sflowtool JSON reference output for .bin test files
+# sflowtool-ref.bash - Generate sflowtool JSON reference output for .bin test files
 #
 # This script is meant to be run AFTER the testgen binary, which captures raw
 # sFlow packets as .bin files. This script then generates corresponding .json
@@ -10,7 +10,7 @@
 # sFlow decoder against the canonical sflowtool implementation.
 #
 # Usage:
-#   bash sflowtool-ref.sh <tests_dir> [port]
+#   bash sflowtool-ref.bash <tests_dir> [port]
 #
 # Arguments:
 #   tests_dir  Directory containing .bin files (required)
@@ -40,7 +40,7 @@ IMAGE="sflow/sflowtool:latest"
 # Check tests directory argument
 if [[ -z "$TESTS_DIR" ]]; then
 	echo "ERROR: tests_dir argument is required" >&2
-	echo "Usage: bash sflowtool-ref.sh <tests_dir> [port]" >&2
+	echo "Usage: bash sflowtool-ref.bash <tests_dir> [port]" >&2
 	exit 1
 fi
 

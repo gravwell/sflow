@@ -17,10 +17,10 @@
 //
 //	go run sflow/internal/cmd/testgen/... -tests-dir <tests_dir>
 //
-// 2. The sflowtool-ref.sh script generates reference JSON output by running
+// 2. The sflowtool-ref.bash script generates reference JSON output by running
 // the official sflowtool (via Docker) on each .bin file:
 //
-//	bash sflow/internal/cmd/testgen/sflowtool-ref.sh <tests_dir>
+//	bash sflow/internal/cmd/testgen/sflowtool-ref.bash <tests_dir>
 //
 // This creates a .json file for each .bin file containing sflowtool's decoded
 // output, which serves as the reference implementation to validate against.
