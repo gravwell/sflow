@@ -9,6 +9,7 @@
 package datagram
 
 import (
+	"fmt"
 	"strings"
 )
 
@@ -22,16 +23,21 @@ import (
 // - https://github.com/sflow/sflowtool/blob/master/src/sflowtool.c#L4586
 type SFlowUUID [16]byte
 
+// String returns the UUID in the standard RFC 4122 text format:
+// xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx (8-4-4-4-12 hex characters).
+// See https://datatracker.ietf.org/doc/html/rfc4122
 func (sui SFlowUUID) String() string {
 	var sb strings.Builder
 
-	sb.WriteString(string(sui[:4]))
+	fmt.Fprintf(&sb, "%08x", sui[:4])
 	sb.WriteByte('-')
-	sb.WriteString(string(sui[4:8]))
+	fmt.Fprintf(&sb, "%04x", sui[4:6])
 	sb.WriteByte('-')
-	sb.WriteString(string(sui[8:12]))
+	fmt.Fprintf(&sb, "%04x", sui[6:8])
 	sb.WriteByte('-')
-	sb.WriteString(string(sui[12:16]))
+	fmt.Fprintf(&sb, "%04x", sui[8:10])
+	sb.WriteByte('-')
+	fmt.Fprintf(&sb, "%012x", sui[10:16])
 
 	return sb.String()
 }
