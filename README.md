@@ -2,6 +2,47 @@
 
 Go library for decoding sFlow v5 datagrams.
 
+## Getting started
+
+The decoder takes any `io.Reader` containing a raw sFlow v5 packet and returns the parsed structure, or an error:
+
+```go
+decoder := sflow.NewDecoder(reader)
+dgram, err := decoder.Decode()
+// dgram contains Version, AgentIP, Samples, etc.
+// Each sample (FlowSample, CounterSample, ...) contains typed Records.
+```
+
+### Trying it out
+
+A simple way to test out the decoder is by running [host-sflow](https://github.com/sflow/host-sflow) through Docker:
+
+```shell
+docker run --rm \
+  -e "COLLECTOR=127.0.0.1" \
+  -e "NET=host" \
+  --net=host \
+  -v /var/run/docker.sock:/var/run/docker.sock:ro \
+  sflow/host-sflow
+```
+
+[host-sflow](https://github.com/sflow/host-sflow) will now send UDP packets from your host traffic to port 6343. We provide a simple [example](./example/main.go) in this repo that will listen on the same port, decode them and print them to stdout. To test it out, in another terminal, run:
+
+```shell
+go run github.com/gravwell/sflow/example
+```
+
+Which will produce output similar to this:
+
+```
+2026/02/19 14:27:32 [OK] Packet #1 from 127.0.0.1:43439: Version:5 IPVersion:1 AgentIP:10.0.0.134 SubAgentID:100000 SequenceNumber:55 Uptime:1642041 SamplesCount:1
+2026/02/19 14:27:32   Sample[0] CounterSampleExpanded: Format:4 Length:760 SequenceNum:55 SourceIDType:2 SourceIDIndex:1 RecordCount:11
+2026/02/19 14:27:32     Record[0] *datagram.VirtNode: &{RecordHeader:{Format:2100 Length:28} Mhz:2500 CPUs:24 Memory:58588684288 MemoryFree:16246149120 NumDomains:0}
+2026/02/19 14:27:32     Record[1] *datagram.HostAdapters: &{RecordHeader:{Format:2001 Length:68} Adapters:[{IFIndex:6 MACAddresses:[[200 163 98 18 192 115 0 0]]} ...]}
+2026/02/19 14:27:32     Record[2] *datagram.MIB2UDPGroup: &{RecordHeader:{Format:2010 Length:28} UDPInDatagrams:6369235 UDPNoPorts:3190 UDPInErrors:2511 UDPOutDatagrams:8229427 UDPRcvbufErrors:2}
+...
+```
+
 ## Implementation Status
 
 All sample containers (FlowSample, CounterSample, FlowSampleExpanded, CounterSampleExpanded, DiscardedPacket) are implemented.
@@ -59,74 +100,74 @@ All sample containers (FlowSample, CounterSample, FlowSampleExpanded, CounterSam
 
 ### Flow Records (Enterprise = 0)
 
-| Format | Structure                      | Status |
-| ------ | ------------------------------ | ------ |
-| 1      | sampled_header                 | ✅✅   |
-| 2      | sampled_ethernet               | ✅     |
-| 3      | sampled_ipv4                   | ✅     |
-| 4      | sampled_ipv6                   | ✅     |
-| 1001   | extended_switch                | ✅✅   |
-| 1002   | extended_router                | ✅     |
-| 1003   | extended_gateway               | ✅     |
-| 1004   | extended_user                  | ✅     |
-| 1005   | extended_url                   | ❌     |
-| 1006   | extended_mpls                  | ✅     |
-| 1007   | extended_nat                   | ✅     |
-| 1008   | extended_mpls_tunnel           | ✅     |
-| 1009   | extended_mpls_vc               | ✅     |
-| 1010   | extended_mpls_FTN              | ✅     |
-| 1011   | extended_mpls_LDP_FEC          | ✅     |
-| 1012   | extended_vlantunnel            | ✅     |
-| 1013   | extended_80211_payload         | ❌     |
-| 1014   | extended_80211_rx              | ❌     |
-| 1015   | extended_80211_tx              | ❌     |
-| 1016   | extended_80211_aggregation     | ❌     |
-| 1017   | extended_openflow_v1           | ❌     |
-| 1018   | extended_fcs                   | ❌     |
-| 1019   | extended_queue_length          | ❌     |
-| 1020   | extended_nat_ports             | ❌     |
-| 1021   | extended_L2_tunnel_egress      | ❌     |
-| 1022   | extended_L2_tunnel_ingress     | ❌     |
-| 1023   | extended_ipv4_tunnel_egress    | ❌     |
-| 1024   | extended_ipv4_tunnel_ingress   | ❌     |
-| 1025   | extended_ipv6_tunnel_egress    | ❌     |
-| 1026   | extended_ipv6_tunnel_ingress   | ❌     |
-| 1027   | extended_decapsulate_egress    | ❌     |
-| 1028   | extended_decapsulate_ingress   | ❌     |
-| 1029   | extended_vni_egress            | ❌     |
-| 1030   | extended_vni_ingress           | ❌     |
-| 1031   | extended_ib_lrh                | ❌     |
-| 1032   | extended_ib_grh                | ❌     |
-| 1033   | extended_ib_brh                | ❌     |
-| 1034   | extended_vlanin                | ❌     |
-| 1035   | extended_vlanout               | ❌     |
-| 1036   | extended_egress_queue          | ✅✅   |
-| 1037   | extended_acl                   | ✅✅   |
-| 1038   | extended_function              | ✅✅   |
-| 1039   | extended_transit               | ❌     |
-| 1040   | extended_queue                 | ❌     |
-| 1041   | extended_hw_trap               | ❌     |
-| 1042   | extended_linux_drop_reason     | ✅✅   |
-| 1043   | extended_timestamp             | ❌     |
-| 2000   | transaction                    | ❌     |
-| 2001   | extended_nfs_storage_txn       | ❌     |
-| 2002   | extended_scsi_storage_txn      | ❌     |
-| 2003   | extended_http_transaction      | ❌     |
-| 2100   | extended_socket_ipv4           | ✅     |
-| 2101   | extended_socket_ipv6           | ✅     |
-| 2102   | extended_proxy_socket_ipv4     | ❌     |
-| 2103   | extended_proxy_socket_ipv6     | ❌     |
-| 2200   | memcached_operations           | ❌     |
-| 2201   | http_request                   | ❌     |
-| 2202   | app_operations                 | ❌     |
-| 2203   | app_parent_context             | ❌     |
-| 2204   | app_initiators                 | ❌     |
-| 2205   | app_targets                    | ❌     |
-| 2206   | http_requests                  | ❌     |
-| 2207   | extended_proxy_request         | ❌     |
-| 2208   | extended_nav_timing            | ❌     |
-| 2209   | extended_tcp_info              | ✅✅   |
-| 2210   | extended_entities              | ❌     |
+| Format | Structure                    | Status |
+| ------ | ---------------------------- | ------ |
+| 1      | sampled_header               | ✅✅   |
+| 2      | sampled_ethernet             | ✅     |
+| 3      | sampled_ipv4                 | ✅     |
+| 4      | sampled_ipv6                 | ✅     |
+| 1001   | extended_switch              | ✅✅   |
+| 1002   | extended_router              | ✅     |
+| 1003   | extended_gateway             | ✅     |
+| 1004   | extended_user                | ✅     |
+| 1005   | extended_url                 | ❌     |
+| 1006   | extended_mpls                | ✅     |
+| 1007   | extended_nat                 | ✅     |
+| 1008   | extended_mpls_tunnel         | ✅     |
+| 1009   | extended_mpls_vc             | ✅     |
+| 1010   | extended_mpls_FTN            | ✅     |
+| 1011   | extended_mpls_LDP_FEC        | ✅     |
+| 1012   | extended_vlantunnel          | ✅     |
+| 1013   | extended_80211_payload       | ❌     |
+| 1014   | extended_80211_rx            | ❌     |
+| 1015   | extended_80211_tx            | ❌     |
+| 1016   | extended_80211_aggregation   | ❌     |
+| 1017   | extended_openflow_v1         | ❌     |
+| 1018   | extended_fcs                 | ❌     |
+| 1019   | extended_queue_length        | ❌     |
+| 1020   | extended_nat_ports           | ❌     |
+| 1021   | extended_L2_tunnel_egress    | ❌     |
+| 1022   | extended_L2_tunnel_ingress   | ❌     |
+| 1023   | extended_ipv4_tunnel_egress  | ❌     |
+| 1024   | extended_ipv4_tunnel_ingress | ❌     |
+| 1025   | extended_ipv6_tunnel_egress  | ❌     |
+| 1026   | extended_ipv6_tunnel_ingress | ❌     |
+| 1027   | extended_decapsulate_egress  | ❌     |
+| 1028   | extended_decapsulate_ingress | ❌     |
+| 1029   | extended_vni_egress          | ❌     |
+| 1030   | extended_vni_ingress         | ❌     |
+| 1031   | extended_ib_lrh              | ❌     |
+| 1032   | extended_ib_grh              | ❌     |
+| 1033   | extended_ib_brh              | ❌     |
+| 1034   | extended_vlanin              | ❌     |
+| 1035   | extended_vlanout             | ❌     |
+| 1036   | extended_egress_queue        | ✅✅   |
+| 1037   | extended_acl                 | ✅✅   |
+| 1038   | extended_function            | ✅✅   |
+| 1039   | extended_transit             | ❌     |
+| 1040   | extended_queue               | ❌     |
+| 1041   | extended_hw_trap             | ❌     |
+| 1042   | extended_linux_drop_reason   | ✅✅   |
+| 1043   | extended_timestamp           | ❌     |
+| 2000   | transaction                  | ❌     |
+| 2001   | extended_nfs_storage_txn     | ❌     |
+| 2002   | extended_scsi_storage_txn    | ❌     |
+| 2003   | extended_http_transaction    | ❌     |
+| 2100   | extended_socket_ipv4         | ✅     |
+| 2101   | extended_socket_ipv6         | ✅     |
+| 2102   | extended_proxy_socket_ipv4   | ❌     |
+| 2103   | extended_proxy_socket_ipv6   | ❌     |
+| 2200   | memcached_operations         | ❌     |
+| 2201   | http_request                 | ❌     |
+| 2202   | app_operations               | ❌     |
+| 2203   | app_parent_context           | ❌     |
+| 2204   | app_initiators               | ❌     |
+| 2205   | app_targets                  | ❌     |
+| 2206   | http_requests                | ❌     |
+| 2207   | extended_proxy_request       | ❌     |
+| 2208   | extended_nav_timing          | ❌     |
+| 2209   | extended_tcp_info            | ✅✅   |
+| 2210   | extended_entities            | ❌     |
 
 Unknown sample formats decode as `UnknownSample` with raw data preserved. Unknown flow and counter record formats decode as `UnknownRecord` with raw data preserved. This allows the decoder to process datagrams containing unimplemented or vendor-specific structures without error.
 
@@ -146,7 +187,7 @@ The decoder protects against OOM attacks by limiting datagrams to 65,536 bytes v
 
 ## Testing
 
-The `internal/cmd/testgen` binary captures live sFlow packets as `.bin` files. Run `sflowtool-ref.sh` on the captured files to generate `.json` reference output from the official sflowtool (via Docker) for validation.
+The `internal/cmd/testgen` binary captures live sFlow packets as `.bin` files. Run `sflowtool-ref.bash` on the captured files to generate `.json` reference output from the official sflowtool (via Docker) for validation.
 
 ## References
 
